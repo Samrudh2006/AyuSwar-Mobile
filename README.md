@@ -11,7 +11,7 @@
 </a>
 
 ![Test suite](https://img.shields.io/badge/tests-282%20passed%20%C2%B7%204%20conditional%20skips%20(11%20Dec%202026)-0F4C5C)
-![CI](https://github.com/Samrudh2006/AyuSwar-Mobile/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Samrudh2006/AyuSwar-Mobile/actions/workflows/verify.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-Android%20(Capacitor)%20%2B%20web-D97706)
 ![Data](https://img.shields.io/badge/demo%20data-synthetic%20samples-486770)
 
