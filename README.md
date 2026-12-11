@@ -10,8 +10,8 @@
   <img src="https://readme-typing-svg.herokuapp.com?font=Fraunces&weight=600&size=22&duration=2600&pause=900&color=0F4C5C&center=true&vCenter=true&width=640&height=45&lines=Ambient+clinical+voice+scribe+for+Indian+healthcare;%E0%B0%86%E0%B0%AF%E0%B1%81%E0%B0%B8%E0%B1%8D%E0%B0%B5%E0%B0%B0%3A+%E0%B0%AE%E0%B1%80+%E0%B0%B5%E0%B0%BE%E0%B0%A3%E0%B0%BF%2C+%E0%B0%AE%E0%B1%80+%E0%B0%AD%E0%B0%BE%E0%B0%B7%E0%B0%B2%E0%B1%8B;Spoken+Audio-Rx+%C2%B7+Blister+OCR+%C2%B7+Patient+portal;Synthetic+data+only+-+honest+by+design" alt="Typing banner" />
 </a>
 
-![Test suite](https://img.shields.io/badge/tests-243%20passed%20%C2%B7%204%20conditional%20skips%20(20%20Nov%202026)-0F4C5C)
-![Build](https://img.shields.io/badge/build-passing-0D9488)
+![Test suite](https://img.shields.io/badge/tests-282%20passed%20%C2%B7%204%20conditional%20skips%20(11%20Dec%202026)-0F4C5C)
+![CI](https://github.com/Samrudh2006/AyuSwar-Mobile/actions/workflows/ci.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-Android%20(Capacitor)%20%2B%20web-D97706)
 ![Data](https://img.shields.io/badge/demo%20data-synthetic%20samples-486770)
 
@@ -127,7 +127,7 @@ cd android && ./gradlew assembleDebug   # verified with JDK 21
 Tests:
 
 ```bash
-npm test    # 243 specs + 4 conditional skips (see metrics below)
+npm test    # 282 specs + 4 conditional skips (see metrics below)
 ```
 
 ---
@@ -155,11 +155,11 @@ Measured on desktop (single runs, exploratory - NOT phone numbers): built-app br
 
 ---
 
-## 📊 Measured metrics (20 Nov 2026, this repository's build)
+## 📊 Measured metrics (20 Nov 2026 build; test suite re-run 11 Dec 2026)
 
 | Metric | Result | Scope |
 |---|---|---|
-| Test suite | **243 passed, 4 conditional skips, 0 failed** | `npm test` on this repo, 20 Nov 2026; includes structured-answer contracts |
+| Test suite | **282 passed, 4 conditional skips, 0 failed** | `npm test` on this repo, 11 Dec 2026; includes structured-answer contracts |
 | Production build | Green | `npm run build`, 20 Nov 2026 |
 | Debug APK (working tree) | **77,135,436 bytes**, SHA-256 `7170DFF0EACF7D646F6249F6226CDF1D0E8AACA4D3F1A1A58FF707A469164B4B` | `gradlew assembleDebug`, 20 Nov 2026; debug APK, not a signed release |
 | TTS endpoint | **Not release-verified**; latest recorded provider check returned 502/404 responses | Live provider availability and audible APK playback remain unverified |
