@@ -193,7 +193,7 @@ Earlier Lighthouse and performance figures were measured on the **old live web b
 
 ## 📄 License
 
-No license file yet; the owner has not chosen one (all rights reserved by default). Bundled models/data keep their own licenses (e.g. tessdata is Apache-2.0).
+Apache License 2.0; the full text is in [LICENSE](LICENSE). Bundled models and data keep their own licenses (e.g. tessdata is Apache-2.0).
 
 <div align="center">
 
