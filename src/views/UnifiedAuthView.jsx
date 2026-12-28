@@ -147,35 +147,40 @@ export default function UnifiedAuthView({ defaultUserType = 'doctor' }) {
     }
   };
 
-  // 1-Tap Autofill for Sign Up (to test the 3-step flow smoothly)
+  // 1-Tap Autofill for Sign Up (to test the 3-step flow smoothly).
+  // Development builds only: the demo fixture password below must never ship in a
+  // production bundle, so the fixture sits inside an import.meta.env.DEV block that
+  // Vite replaces with `false` and the minifier drops from the build.
   const handleFillDemoSignup = () => {
-    if (userType === 'doctor') {
-      setSignupForm({
-        fullName: 'Dr. Demo Clinician (synthetic)',
-        licenseNumber: 'DEMO-LICENSE-2026',
-        email: 'demo.signup.doctor@example.test',
-        mobile: '+91 00000 00001',
-        password: 'DoctorSafe@2026',
-        confirmPassword: 'DoctorSafe@2026',
-        preferredLanguage: 'English',
-        preferredTimezone: '(GMT+05:30) Asia/Kolkata',
-        referralCode: 'GNANI-PHC-2026'
-      });
-    } else {
-      setSignupForm({
-        fullName: 'Lakshmi Amma',
-        licenseNumber: 'DEMO-CITIZEN-2026',
-        email: 'demo.signup.patient@example.test',
-        mobile: '+91 90000 00001',
-        password: 'CitizenSafe@2026',
-        confirmPassword: 'CitizenSafe@2026',
-        preferredLanguage: 'English',
-        preferredTimezone: '(GMT+05:30) Asia/Kolkata',
-        referralCode: 'AYUSWAR-CARE'
-      });
+    if (import.meta.env.DEV) {
+      if (userType === 'doctor') {
+        setSignupForm({
+          fullName: 'Dr. Demo Clinician (synthetic)',
+          licenseNumber: 'DEMO-LICENSE-2026',
+          email: 'demo.signup.doctor@example.test',
+          mobile: '+91 00000 00001',
+          password: 'DoctorSafe@2026',
+          confirmPassword: 'DoctorSafe@2026',
+          preferredLanguage: 'English',
+          preferredTimezone: '(GMT+05:30) Asia/Kolkata',
+          referralCode: 'GNANI-PHC-2026'
+        });
+      } else {
+        setSignupForm({
+          fullName: 'Lakshmi Amma',
+          licenseNumber: 'DEMO-CITIZEN-2026',
+          email: 'demo.signup.patient@example.test',
+          mobile: '+91 90000 00001',
+          password: 'CitizenSafe@2026',
+          confirmPassword: 'CitizenSafe@2026',
+          preferredLanguage: 'English',
+          preferredTimezone: '(GMT+05:30) Asia/Kolkata',
+          referralCode: 'AYUSWAR-CARE'
+        });
+      }
+      setToastMessage('Demo sign-up form filled. Click "Continue to Verification"');
+      setTimeout(() => setToastMessage(null), 2500);
     }
-    setToastMessage('Demo sign-up form filled. Click "Continue to Verification"');
-    setTimeout(() => setToastMessage(null), 2500);
   };
 
   // Submit Login Handler with Role-Aware Redirection
@@ -899,40 +904,42 @@ export default function UnifiedAuthView({ defaultUserType = 'doctor' }) {
             {/* STEP 1: CREATE ACCOUNT */}
             {signupStep === 1 && (
               <div>
-                {/* 1-Tap Demo Fill Helper */}
-                <div style={{
-                  background: '#FAF8F5',
-                  border: '1px dashed #D0DFE2',
-                  borderRadius: '10px',
-                  padding: '8px 12px',
-                  marginBottom: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '8px'
-                }}>
-                  <div style={{ fontSize: '11.5px', color: '#486770', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={14} color="#0F4C5C" />
-                    <span>Demo mode: Test signup workflow without manual typing:</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleFillDemoSignup}
-                    style={{
-                      padding: '4px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #0F4C5C',
-                      background: '#E6F7F8',
-                      color: '#044E4E',
-                      fontSize: '11px',
-                      fontWeight: 750,
-                      cursor: 'pointer'
-                    }}
-                  >
+                {/* 1-Tap Demo Fill Helper (development builds only) */}
+                {import.meta.env.DEV && (
+                  <div style={{
+                    background: '#FAF8F5',
+                    border: '1px dashed #D0DFE2',
+                    borderRadius: '10px',
+                    padding: '8px 12px',
+                    marginBottom: '14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px'
+                  }}>
+                    <div style={{ fontSize: '11.5px', color: '#486770', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Sparkles size={14} color="#0F4C5C" />
+                      <span>Demo mode: Test signup workflow without manual typing:</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleFillDemoSignup}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #0F4C5C',
+                        background: '#E6F7F8',
+                        color: '#044E4E',
+                        fontSize: '11px',
+                        fontWeight: 750,
+                        cursor: 'pointer'
+                      }}
+                    >
  Auto-Fill Demo Details
-                  </button>
-                </div>
+                    </button>
+                  </div>
+                )}
 
                 {/* Role Selector: "I am a *" */}
                 <div style={{ marginBottom: '16px' }}>
