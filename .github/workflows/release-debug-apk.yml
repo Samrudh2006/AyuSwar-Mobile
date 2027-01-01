@@ -38,6 +38,11 @@ jobs:
           java-version: '21'
 
       - uses: android-actions/setup-android@v3
+        # The action's default package set asks sdkmanager for "tools", which the current
+        # cmdline-tools no longer carry: the first run failed in this step with "Failed to find
+        # package 'tools'" and sdkmanager exit 1. Name the packages the build actually needs.
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Install the web dependencies
         run: npm ci --no-audit --no-fund
