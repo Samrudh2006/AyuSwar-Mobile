@@ -29,7 +29,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # Capacitor's CLI refuses to run below Node 22: the first dispatch that got past the
+          # Android setup stopped at `npx cap sync android` with "[fatal] The Capacitor CLI
+          # requires NodeJS >=22.0.0". The build's own toolchain sets the floor, so this follows it.
+          node-version: '22'
           cache: npm
 
       - uses: actions/setup-java@v4
