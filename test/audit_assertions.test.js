@@ -238,12 +238,20 @@ assert.ok(groqStatusSrc.includes('llama-3.3-70b-versatile'), 'api/groq/status mu
 assert.ok(!groqStatusSrc.includes('api.groq.com/openai/v1/chat/completions'), 'api/groq/status must NOT issue billable chat completion calls');
 console.log('✓ Test 23 Passed: [Static Code Contract] Free config-only Groq status endpoint verified.');
 
+// Test 24: CPR metronome is gated on the cardiac triage path
+const triageViewSrc = readFileSync(resolve('src/views/EmergencyTriageView.jsx'), 'utf8');
+assert.ok(
+  triageViewSrc.includes("triageResult.firstAidKey === 'cpr_cardiac' && ("),
+  'The CPR metronome must render only on the cardiac triage path'
+);
+assert.ok(
+  triageViewSrc.includes("if (triageResult.firstAidKey !== 'cpr_cardiac' && cprMetronomeActive)"),
+  'The beat must stop when the triage leaves the cardiac path'
+);
+console.log('✓ Test 24 Passed: CPR metronome is gated on the cardiac triage path and stops when it leaves it.');
+
 console.log('======================================================================');
-console.log('ALL 23 STATIC CODE CONTRACT & INTEGRITY TESTS PASSED! 🎉');
-console.log('NOTE: These 23 tests verify architectural isolation, serverless Vercel');
+console.log('ALL 24 STATIC CODE CONTRACT & INTEGRITY TESTS PASSED! 🎉');
+console.log('NOTE: These 24 tests verify architectural isolation, serverless Vercel');
 console.log('deployment, and zero-leak code integrity for Gnani Prisma STT & Timbre TTS.');
 console.log('======================================================================');
-
-
-
-

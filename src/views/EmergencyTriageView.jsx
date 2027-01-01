@@ -335,6 +335,15 @@ export default function EmergencyTriageView({ onOpenFullConsole }) {
     }
   };
 
+  // The beat belongs to the cardiac path only. When the triage moves off that path the
+  // box is not rendered, so the beat is stopped rather than left running behind a
+  // screen that no longer shows it.
+  useEffect(() => {
+    if (triageResult.firstAidKey !== 'cpr_cardiac' && cprMetronomeActive) {
+      handleToggleCprMetronome();
+    }
+  }, [triageResult.firstAidKey, cprMetronomeActive]);
+
   return (
     <div className="emergency-view-container" style={{ padding: '36px 24px', maxWidth: '1200px', margin: '0 auto' }}>
       {/* Breadcrumb */}
@@ -539,39 +548,41 @@ export default function EmergencyTriageView({ onOpenFullConsole }) {
             Re-analyze Triage Protocol
           </button>
 
-          {/* CPR Metronome Box */}
-          <div style={{ background: '#FAF8F5', borderRadius: '12px', border: '1px solid #D1E1E6', padding: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F4C5C' }}>
-                  110 BPM CPR Audio Metronome
+          {/* CPR Metronome Box - shown only when the triage has reached the cardiac path */}
+          {triageResult.firstAidKey === 'cpr_cardiac' && (
+            <div style={{ background: '#FAF8F5', borderRadius: '12px', border: '1px solid #D1E1E6', padding: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F4C5C' }}>
+                    110 BPM CPR Audio Metronome
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#3D545E' }}>
+                    AHA / ERC standard compression rhythm (100–120 beats/min)
+                  </div>
                 </div>
-                <div style={{ fontSize: '11.5px', color: '#3D545E' }}>
-                  AHA / ERC standard compression rhythm (100–120 beats/min)
-                </div>
+                <button
+                  onClick={handleToggleCprMetronome}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: cprMetronomeActive ? '#D64550' : '#0F4C5C',
+                    color: '#FFFFFF',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.14)'
+                  }}
+                >
+                  <Heart size={14} style={{ animation: cprMetronomeActive ? 'pulse 0.54s infinite' : 'none' }} />
+                  <span>{cprMetronomeActive ? 'Stop Beat' : 'Start Beat'}</span>
+                </button>
               </div>
-              <button
-                onClick={handleToggleCprMetronome}
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: cprMetronomeActive ? '#D64550' : '#0F4C5C',
-                  color: '#FFFFFF',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.14)'
-                }}
-              >
-                <Heart size={14} style={{ animation: cprMetronomeActive ? 'pulse 0.54s infinite' : 'none' }} />
-                <span>{cprMetronomeActive ? 'Stop Beat' : 'Start Beat'}</span>
-              </button>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Right Column: Triage Protocol & First-Aid Guidance */}

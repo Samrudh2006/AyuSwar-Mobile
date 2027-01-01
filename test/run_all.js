@@ -25,7 +25,7 @@ const suites = [
   { name: 'Phase 3: Voice Integration & Honest Status', file: 'test/voice_integration.test.js', count: 5 },
   { name: 'Phase 4: Database & Auth Security (local demo mode)', file: 'test/database_auth.test.js', count: 4 },
   { name: 'Phase 5: Mobile UI/UX & Safe Area Spacing', file: 'test/mobile_ui.test.js', count: 6 },
-  { name: 'Phase 6: Static Code Contract Assertions', file: 'test/audit_assertions.test.js', count: 23 },
+  { name: 'Phase 6: Static Code Contract Assertions', file: 'test/audit_assertions.test.js', count: 24 },
   { name: 'Phase 7: Clinical Safety Sentinel', file: 'test/clinical_workflow.test.js', count: 7 },
   { name: 'Phase 8: Gnani Indic Voice Pipeline', file: 'test/gnani_pipeline.test.js', count: 6 },
   { name: 'Phase 9: Acoustic DSP Physical Tone Gates', file: 'test/stage2_acoustic_verify.test.js', count: 8 },
