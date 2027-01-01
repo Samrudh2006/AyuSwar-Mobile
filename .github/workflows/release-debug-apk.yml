@@ -1,0 +1,188 @@
+name: debug APK release
+
+# The APK is too big for a chat attachment, so it is published where Android can install
+# it from: a release asset. Manual only - a release is a thing a person asked for, not
+# something a push does behind their back.
+#
+# The build order is the one MOBILE_BUILD_NOTES.md records as the only correct one:
+# vite build, then `cap sync android`, then gradle. Gradle on its own ships the web
+# assets already sitting in android/app/src/main/assets/public, which is how a stale
+# build gets released under a fresh version number.
+
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "One optional line to add to the release notes"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: build and publish the debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install the web dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the web assets
+        run: npm run build
+
+      - name: Copy them into the Android project
+        run: npx cap sync android
+
+      # The version is read from the file the APK is actually built from, and a build
+      # that is not named as a debug build stops here rather than being published under
+      # a name that could be mistaken for a release.
+      - name: Read the version the APK will carry
+        id: version
+        run: |
+          set -euo pipefail
+          file=android/app/build.gradle
+          name=$(grep -oP 'versionName\s+"\K[^"]+' "$file" | head -1)
+          code=$(grep -oP 'versionCode\s+\K[0-9]+' "$file" | head -1)
+          if [ -z "$name" ] || [ -z "$code" ]; then
+            echo "::error::could not read versionName/versionCode from $file"
+            exit 1
+          fi
+          case "$name" in
+            *debug*) ;;
+            *)
+              echo "::error::versionName is '$name', which does not say debug. This workflow publishes debug builds only; refusing to name a release build as one."
+              exit 1
+              ;;
+          esac
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "built_at=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_OUTPUT"
+
+      - name: Build the debug APK
+        run: cd android && ./gradlew --no-daemon assembleDebug
+
+      # The debug certificate is the point of this step: the notes say debug-signed, and
+      # the signature is what proves it rather than the file's name.
+      - name: Prove the APK is debug-signed, and name it
+        id: apk
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error::gradle reported success but $apk is not there"
+            exit 1
+          fi
+          tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" > certs.txt
+          cat certs.txt
+          if ! grep -q "CN=Android Debug" certs.txt; then
+            echo "::error::this APK is not signed with the Android debug certificate, so it is not the debug build this workflow publishes."
+            exit 1
+          fi
+          asset="AyuSwar-${{ steps.version.outputs.name }}-${{ steps.version.outputs.short }}-debug.apk"
+          cp "$apk" "$asset"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+          echo "size=$(stat -c %s "$asset")" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum "$asset" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "cert=$(grep -m1 'certificate DN' certs.txt | sed 's/^.*DN: //')" >> "$GITHUB_OUTPUT"
+
+      - name: Write the release notes
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+          COMMIT: ${{ steps.version.outputs.commit }}
+          SHORT: ${{ steps.version.outputs.short }}
+          BUILT_AT: ${{ steps.version.outputs.built_at }}
+          ASSET: ${{ steps.apk.outputs.asset }}
+          SIZE: ${{ steps.apk.outputs.size }}
+          SHA: ${{ steps.apk.outputs.sha256 }}
+          CERT: ${{ steps.apk.outputs.cert }}
+          NOTE: ${{ inputs.note }}
+        run: |
+          set -euo pipefail
+          {
+            echo "**Debug build, signed with the Android debug certificate.** This is the build to install on a phone and try; it is not a release build and the debug key is not a distribution key. Do not put it in front of a jury, a customer or a store."
+            echo ""
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| versionName | \`$NAME\` |"
+            echo "| versionCode | \`$CODE\` |"
+            echo "| commit | \`$COMMIT\` |"
+            echo "| built at (UTC) | \`$BUILT_AT\` |"
+            echo "| APK | \`$ASSET\` |"
+            echo "| size | \`$SIZE\` bytes |"
+            echo "| sha256 | \`$SHA\` |"
+            echo "| signing certificate | \`$CERT\` |"
+            echo ""
+            echo "Built by this workflow run from the commit above: web assets with \`npm run build\`, copied into the Android project with \`npx cap sync android\`, then \`./gradlew assembleDebug\`. The certificate line above is read from the APK by \`apksigner\`, so it says what the file is signed with rather than what it is called."
+            echo ""
+            echo "Install: download the APK on the phone, allow installing from this source when Android asks, then open it. \`adb install $ASSET\` works the same way over USB."
+            if [ -n "${NOTE:-}" ]; then
+              echo ""
+              echo "$NOTE"
+            fi
+          } > notes.md
+          cat notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: apk-v${{ steps.version.outputs.name }}-${{ steps.version.outputs.short }}
+          TITLE: AyuSwar Mobile ${{ steps.version.outputs.name }} debug APK, commit ${{ steps.version.outputs.short }}
+          ASSET: ${{ steps.apk.outputs.asset }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "release $TAG already exists; replacing its APK and notes"
+            gh release upload "$TAG" "$ASSET" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
+          else
+            gh release create "$TAG" "$ASSET" --title "$TITLE" --notes-file notes.md
+          fi
+
+      - name: Say in the summary what was built and from which commit
+        if: always()
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+          COMMIT: ${{ steps.version.outputs.commit }}
+          ASSET: ${{ steps.apk.outputs.asset }}
+          SIZE: ${{ steps.apk.outputs.size }}
+          SHA: ${{ steps.apk.outputs.sha256 }}
+          CERT: ${{ steps.apk.outputs.cert }}
+          STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## Debug APK"
+            echo ""
+            if [ -n "${ASSET:-}" ]; then
+              echo "Built \`$ASSET\` from commit \`$COMMIT\` (versionName \`$NAME\`, versionCode \`$CODE\`)."
+              echo ""
+              echo "| | |"
+              echo "| --- | --- |"
+              echo "| size | \`$SIZE\` bytes |"
+              echo "| sha256 | \`$SHA\` |"
+              echo "| signing certificate | \`$CERT\` |"
+              echo ""
+              echo "Debug-signed: the certificate above is the Android debug key, so this build is for installing and trying, not for shipping."
+            else
+              echo "No APK was produced. Job status: \`$STATUS\`. The step that failed above says why; nothing was published."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
