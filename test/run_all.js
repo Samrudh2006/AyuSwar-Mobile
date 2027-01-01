@@ -21,7 +21,7 @@ const C = {
 
 const suites = [
   { name: 'Phase 1: API Boundary Security', file: 'test/api_security.test.js', count: 6 },
-  { name: 'Phase 2: Server Triage Boundary', file: 'test/server_triage.test.js', count: 5 },
+  { name: 'Phase 2: Server Triage Boundary', file: 'test/server_triage.test.js', count: 7 },
   { name: 'Phase 3: Voice Integration & Honest Status', file: 'test/voice_integration.test.js', count: 5 },
   { name: 'Phase 4: Database & Auth Security (local demo mode)', file: 'test/database_auth.test.js', count: 4 },
   { name: 'Phase 5: Mobile UI/UX & Safe Area Spacing', file: 'test/mobile_ui.test.js', count: 6 },

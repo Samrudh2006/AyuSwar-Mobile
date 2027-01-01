@@ -340,20 +340,57 @@ export async function fetchServerTriage(transcript, acousticPanicIndex = 70) {
 }
 
 // Local sample keyword matcher for prototype triage categories
+// A negated symptom mention describes the absence of that symptom, so it must never
+// count as a positive finding: "no chest pain" and "not breathless" are negatives.
+// Only the negated span is removed, so an affirmative clause in the same sentence
+// ("no chest pain but sweating") still counts. Telugu and Hindi put the negation
+// after the symptom word, so both orders are covered.
+const NEGATED_SYMPTOM_PATTERNS = [
+  /\b(?:no|not|never|without|denies?|denied|free\s+of|absence\s+of|negative\s+for|ruled?\s+out)\b(?:\s+\w+){0,3}?\s+(?:chest\s*pain|chest\s*discomfort|heart\s*pain|angina|pressure\s+in\s+(?:the\s+)?chest|sweating|sweat|perspiration|cold\s*sweat|breathlessness|breathless|shortness\s+of\s+breath|difficulty\s+breathing|breathing\s+(?:difficulty|trouble|problem)|trauma|accident|crash|injury|injured|bleeding|blood|fracture|burn|seizure|choking|unconscious|fever|palpitations|stroke|paralysis|allergic\s+reaction)/gi,
+  /\b(?:breathing|breathes|breath)\s+(?:normally|fine|okay|ok|well|easily|comfortably)\b/gi,
+  /(?:ఛాతీ|గుండె|ఛాతీలో|గుండెలో)\s*నొప్పి\s*(?:లేదు|లేవు|కాదు)/g,
+  /నొప్పి\s*(?:లేదు|లేవు)/g,
+  /శ్వాస\s*(?:ఇబ్బంది|సమస్య)\s*(?:లేదు|లేవు)/g,
+  /చెమట\s*(?:లేదు|లేవు)/g,
+  /(?:छाती|सीने|दिल)\s*में\s*दर्द\s*नहीं/g,
+  /दर्द\s*नहीं/g,
+  /सांस\s*(?:की\s*तकलीफ|फूलना|दिक्कत)\s*नहीं/g,
+  /\b(?:chhati\s*noppi|gundello\s*noppi|seena\s*noppi|noppi|dard|bukhar|paseena)\s*(?:ledu|ledhu|kaadu|kadu|nahi|nahin)\b/gi,
+  /\bsaans\s*(?:ki\s*taklif\s*)?(?:nahi|nahin)\b/gi
+];
+
+const NEGATED_CLAUSE_START = /^\s*(?:no|not|never|without|denies?|denied|free\s+of|absence\s+of|negative\s+for|ruled?\s+out)\b/i;
+const CLAUSE_BREAK = /([,;.!?\n]|\bbut\b|\bhowever\b|\bthough\b|किंतु|लेकिन|కానీ)/i;
+
+function removeNegatedSymptomMentions(text) {
+  // A clause that opens with a negation cue negates the whole list it introduces
+  // ("denies any chest pain or breathlessness"), so that clause is dropped up to the
+  // next clause break or contrastive conjunction ("no chest pain but sweating" keeps
+  // the sweating half). This runs first, while the cue is still at the clause start.
+  const withoutNegatedClauses = text
+    .split(CLAUSE_BREAK)
+    .map((part) => (NEGATED_CLAUSE_START.test(part) ? ' ' : part))
+    .join(' ');
+  return NEGATED_SYMPTOM_PATTERNS.reduce((acc, pattern) => acc.replace(pattern, ' '), withoutNegatedClauses);
+}
+
 export function analyzeEmergencyClinicalTriage(transcript, acousticPanicIndex = 70) {
-  const text = transcript.toLowerCase();
+  // Match keywords against affirmed symptoms only, so a negated mention cannot fire a rule.
+  const text = removeNegatedSymptomMentions(transcript.toLowerCase());
   
   // Sample red-keyword override (not a clinical rule): Chest pain + Sweating + Breathlessness (English & Telugu-script)
-  const hasChestPain = /chest\s*pain|chest\s*discomfort|heart\s*pain|angina|pressure\s*in\s*chest|chhati\s*noppi|gundello\s*noppi|ఛాతీ\s*నొప్పి|గుండెల్లో\s*నొప్పి|ఛాతీలో\s*నొప్పి|గుండె\s*నొప్పి|గుండెలో\s*నొప్పి|ఛాతీ|గుండె|seena|chhati|heart/i.test(text);
+  const hasChestPain = /chest\s*(?:pain|discomfort|tightness|pressure|heaviness)|heart\s*pain|angina|pressure\s+in\s+(?:the\s+)?chest|chhati\s*noppi|gundello\s*noppi|ఛాతీ\s*నొప్పి|గుండెల్లో\s*నొప్పి|ఛాతీలో\s*నొప్పి|గుండె\s*నొప్పి|గుండెలో\s*నొప్పి|ఛాతీలో\s*ఒత్తిడి|seena\s*noppi/i.test(text);
   const hasSweating = /sweat|sweating|perspir|cold\s*sweat|diaphoresis|paseena|చెమట|చమట|చెమటలు|చమటలు|చల్లని\s*చెమటలు/i.test(text);
-  const hasBreathless = /breath|breathless|breathlessness|shortness\s*of\s*breath|dyspnea|gasping|cant\s*breathe|can't\s*breathe|saans|oopiri|ఆయాసం|శ్వాస|ఊపిరి|దమ్ము|ఊపిరి\s*ఆడటం\s*లేదు/i.test(text);
+  const hasBreathless = /breathless|shortness\s+of\s+breath|short\s+of\s+breath|can'?t\s+breathe|cannot\s+breathe|unable\s+to\s+breathe|difficulty\s+(?:in\s+)?breathing|trouble\s+breathing|hard\s+to\s+breathe|gasping|dyspn|stopped\s+breathing|no\s+breath|breathing\s+(?:difficulty|trouble|problem)|saans\s+(?:nahi|nahin|फूल)|सांस\s*(?:नहीं|फूल|तकलीफ)|दम\s*घुट|శ్వాస\s*(?:ఆడటం\s*లేదు|ఇబ్బంది)|ఊపిరి\s*(?:ఆడటం\s*లేదు|ఆగిపో)|\b(?:oopiri|saans)\s*(?:aadatam\s*ledu|ledu)/i.test(text);
 
   // Sample scenario keyword triggers (not validated triage triggers)
   const isRedFlagCardiacOverride = (hasChestPain && (hasSweating || hasBreathless)) || (hasChestPain && hasSweating && hasBreathless);
-  const isCardiac = isRedFlagCardiacOverride || /chhati|chest|seena|heart|gir pade|behosh|unconscious|dhadkan|palpitations|stemi|gundello|గుండె|ఛాతీ|స్పృహ తప్పి|స్పృహ కోల్పో/i.test(text);
-  const isPediatricRespiratory = /babu|bachha|child|baby|oopiri|saans|wheez|stridor|chhati lopalki|retraction|pasli chalna|blue lips|neela|ఆయాసం|శ్వాస|పిల్ల/i.test(text);
-  const isTrauma = /accident|crash|lorry|car|bike|vandi|blood|khoon|raktham|fracture|haddi|trapped|sir phat|రక్తం|గాయం/i.test(text);
-  const isAnaphylaxisOrStroke = /paralysis|bol nahi pa|face drop|slur|lakwa|soojan|throat choke|allerg|పక్షవాతం/i.test(text);
+  const isCardiac = isRedFlagCardiacOverride || hasChestPain || /heart\s*attack|cardiac\s*arrest|stemi|myocardial|palpitations|dhadkan|unconscious|behosh|gir\s*pade|స్పృహ\s*తప్పి|స్పృహ\s*కోల్పో|గుండె\s*ఆగ/i.test(text);
+  // A child or a vehicle in the sentence is context, not a finding: each branch below
+  // needs at least one affirmative symptom or sign of its own before it can fire.
+  const isPediatricRespiratory = /oopiri|saans|wheez|stridor|chhati lopalki|retraction|pasli chalna|blue lips|neela|ఆయాసం|శ్వాస|ఊపిరి|దమ్ము|gasping|not\s+breathing|stopped\s+breathing|no\s+breathing|cannot\s+breathe|can'?t\s+breathe|breathless|shortness\s+of\s+breath|difficulty\s+breathing|breathing\s+(?:difficulty|trouble|problem)/i.test(text);
+  const isTrauma = /accident|crash|injury|injured|trauma|bleeding|blood\s*loss|blood\s*everywhere|khoon|raktham|fracture|haddi|trapped|burn|sir phat|రక్తం|గాయం|ప్రమాదం/i.test(text);
+  const isAnaphylaxisOrStroke = /paralysis|bol\s+nahi\s+pa|face\s*drop|slurred\s*speech|\bslur\b|lakwa|throat\s*(?:choke|choking|closing|swelling)|anaphyla|severe\s+allerg|allergic\s+reaction|పక్షవాతం/i.test(text);
 
   if (isCardiac) {
     return {

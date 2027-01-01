@@ -124,6 +124,72 @@ console.log('--- RUNNING PHASE 2: SERVER TRIAGE BOUNDARY SYNTHETIC TESTS ---');
   console.log('✓ Test 5 Passed: Unconfigured model and fallback pathways safely maintain deterministic safeguard rules.');
 }
 
+// 6. Negated symptoms are negative findings, never positive ones
+{
+  // The reported defect: "no chest pain" and "breathing normally" used to fire the
+  // cardiac RED rule, because the keyword match ignored the negation and matched the
+  // bare word "chest" / "breath".
+  const ankle = evaluateRuleBasedTriage('Twisted my ankle walking, mild swelling, no chest pain, breathing normally.', 70);
+  assert.notStrictEqual(ankle.triageLevel, 'RED', 'Negated chest pain must not produce a cardiac RED');
+  assert.strictEqual(ankle.triageLevel, 'YELLOW', 'Ankle sprain with negated cardiac symptoms evaluates to YELLOW');
+  assert.ok(!/Acute Coronary Syndrome|STEMI/i.test(ankle.suspectedCondition), 'Negated chest pain must not report a cardiac condition');
+
+  const negatedOnly = evaluateRuleBasedTriage('no chest pain, breathing normally', 70);
+  assert.notStrictEqual(negatedOnly.triageLevel, 'RED', 'A negated-only sentence must not produce a cardiac RED');
+  assert.strictEqual(negatedOnly.triageLevel, 'YELLOW');
+
+  // Affirmative cardiac symptoms must keep escalating, unchanged.
+  const cardiac = evaluateRuleBasedTriage('chest pain and sweating, cannot breathe', 70);
+  assert.strictEqual(cardiac.triageLevel, 'RED', 'Affirmative chest pain with sweating must stay RED');
+  assert.strictEqual(cardiac.icd10, 'I21.9 / I46.9', 'Affirmative cardiac RED keeps its reference code');
+
+  const neutral = evaluateRuleBasedTriage('I feel dizzy and tired since morning, otherwise fine.', 70);
+  assert.strictEqual(neutral.triageLevel, 'YELLOW', 'Neutral non-cardiac symptoms evaluate to YELLOW');
+
+  console.log('✓ Test 6 Passed: Negated symptoms never reach a cardiac RED; affirmative cardiac symptoms still do.');
+}
+
+// 7. Affirmative-finding gate across the other branches and the Indic negations
+{
+  const teluguNegated = evaluateRuleBasedTriage('ఛాతీ నొప్పి లేదు, బాగానే ఉంది', 70);
+  assert.notStrictEqual(teluguNegated.triageLevel, 'RED', 'Telugu negated chest pain must not be RED');
+  const hindiNegated = evaluateRuleBasedTriage('छाती में दर्द नहीं है, ठीक हूँ', 70);
+  assert.notStrictEqual(hindiNegated.triageLevel, 'RED', 'Hindi negated chest pain must not be RED');
+  const romanNegated = evaluateRuleBasedTriage('chhati noppi ledu, bagane unnanu', 70);
+  assert.notStrictEqual(romanNegated.triageLevel, 'RED', 'Romanised Telugu negated chest pain must not be RED');
+  const denies = evaluateRuleBasedTriage('patient denies chest pain and denies breathlessness', 70);
+  assert.notStrictEqual(denies.triageLevel, 'RED', 'A denied symptom must not be RED');
+
+  // A child, a vehicle or a lab test is context, not a finding.
+  const childFine = evaluateRuleBasedTriage('my child has no breathing problem, playing normally', 70);
+  assert.notStrictEqual(childFine.triageLevel, 'RED', 'A negated airway finding must not reach the pediatric protocol');
+  const noAccident = evaluateRuleBasedTriage('no accident, no bleeding, no injury, just asking', 70);
+  assert.notStrictEqual(noAccident.triageLevel, 'RED', 'Negated trauma words must not reach the trauma protocol');
+  const carBroken = evaluateRuleBasedTriage('my car broke down on the highway, need a mechanic', 70);
+  assert.notStrictEqual(carBroken.triageLevel, 'RED', 'A vehicle mention alone is not a trauma finding');
+  const bloodSugar = evaluateRuleBasedTriage('my blood sugar reading is 120 this morning', 70);
+  assert.notStrictEqual(bloodSugar.triageLevel, 'RED', 'A lab reading is not a trauma finding');
+  const chestXray = evaluateRuleBasedTriage('chest x-ray was normal last week', 70);
+  assert.notStrictEqual(chestXray.triageLevel, 'RED', 'A chest x-ray mention alone is not a cardiac finding');
+  const deniedList = evaluateRuleBasedTriage('denies any chest pain or breathlessness', 70);
+  assert.notStrictEqual(deniedList.triageLevel, 'RED', 'A denied symptom list joined by "or" must not be RED');
+  const mildAllergy = evaluateRuleBasedTriage('I have a mild allergy to dust', 70);
+  assert.notStrictEqual(mildAllergy.triageLevel, 'RED', 'A mild allergy is not an anaphylaxis finding');
+
+  // Recall is preserved for real, affirmed emergencies.
+  const babyGasping = evaluateRuleBasedTriage('baby is gasping and turning blue', 70);
+  assert.strictEqual(babyGasping.triageLevel, 'RED', 'Affirmed pediatric airway distress stays RED');
+  assert.ok(/Pediatric|Stridor/i.test(babyGasping.suspectedCondition), 'Pediatric airway distress keeps its own condition');
+  const trauma = evaluateRuleBasedTriage('lorry accident, bleeding heavily from the leg', 70);
+  assert.strictEqual(trauma.triageLevel, 'RED', 'Affirmed trauma with bleeding stays RED');
+  const chestTightness = evaluateRuleBasedTriage('chest tightness after climbing stairs', 70);
+  assert.strictEqual(chestTightness.triageLevel, 'RED', 'Affirmed chest tightness stays RED');
+  const teluguCardiac = evaluateRuleBasedTriage('నాకు తీవ్రమైన ఛాతీ నొప్పిగా ఉంది, చెమటలు పడుతున్నాయి, శ్వాస ఆడటం లేదు', 85);
+  assert.strictEqual(teluguCardiac.triageLevel, 'RED', 'Affirmed Telugu cardiac symptoms stay RED');
+
+  console.log('✓ Test 7 Passed: Every branch requires an affirmed finding; real emergencies keep escalating.');
+}
+
 console.log('======================================================================');
-console.log('ALL 5 PHASE 2 SERVER TRIAGE SYNTHETIC VERIFICATION TESTS PASSED! 🎉');
+console.log('ALL 7 PHASE 2 SERVER TRIAGE SYNTHETIC VERIFICATION TESTS PASSED! 🎉');
 console.log('======================================================================');
