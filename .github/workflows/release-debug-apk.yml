@@ -160,9 +160,9 @@ jobs:
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "release $TAG already exists; replacing its APK and notes"
             gh release upload "$TAG" "$ASSET" --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md
+            gh release edit "$TAG" --title "$TITLE" --notes-file notes.md --prerelease
           else
-            gh release create "$TAG" "$ASSET" --title "$TITLE" --notes-file notes.md
+            gh release create "$TAG" "$ASSET" --title "$TITLE" --notes-file notes.md --prerelease
           fi
 
       - name: Say in the summary what was built and from which commit
